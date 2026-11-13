@@ -190,11 +190,34 @@ def _route_api_key(route: RouteSurface) -> str | None:
         return None
     value = (os.environ.get(route.api_key_env) or "").strip()
     if not value:
+        # The scheduled job runs with a bare PATH (no exported provider keys), and
+        # the app already keeps its configuration in api/.env. Resolve the route's
+        # key name there too, so "which provider" and "where is its key" both come
+        # from configuration rather than from a client choice in code.
+        value = _dotenv_value(route.api_key_env)
+    if not value:
         raise ModelRouteError(
-            f"Route {route.route_id!r} needs {route.api_key_env} in the environment and it is "
-            "not set"
+            f"Route {route.route_id!r} needs {route.api_key_env} in the environment or in the "
+            "api/.env file, and it is not set in either"
         )
     return value
+
+
+def _dotenv_value(name: str) -> str:
+    """Read one key name from api/.env (never dump or log the file)."""
+    for candidate in (Path.cwd() / ".env", Path(__file__).resolve().parents[1] / ".env"):
+        try:
+            text = candidate.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        for line in text.splitlines():
+            stripped = line.strip()
+            if not stripped or stripped.startswith("#") or "=" not in stripped:
+                continue
+            key, _, raw = stripped.partition("=")
+            if key.strip() == name:
+                return raw.strip().strip('"').strip("'")
+    return ""
 
 
 @lru_cache(maxsize=1)

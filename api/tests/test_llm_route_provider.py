@@ -161,3 +161,38 @@ async def test_complete_surfaces_provider_errors_with_the_route_identity(tmp_pat
     message = str(excinfo.value)
     assert "glm-5.3" in message
     assert "404" in message
+
+
+@pytest.mark.asyncio
+async def test_complete_falls_back_to_the_app_dotenv_for_the_route_key(tmp_path, monkeypatch):
+    """The launchd job runs with a bare PATH; its provider key lives in api/.env."""
+    monkeypatch.setenv(
+        "PAIA_MODEL_ROUTE_REGISTRY_PATH",
+        _registry(
+            tmp_path,
+            provider="zai",
+            surface="zai_standard",
+            model="glm-5.3",
+            base_url="https://api.z.ai/api/paas/v4",
+        ),
+    )
+    monkeypatch.delenv("TEST_ROUTE_KEY", raising=False)
+    llm.reset_route_cache()
+    (tmp_path / ".env").write_text('TEST_ROUTE_KEY="dotenv-value"\n', encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json={"choices": [{"message": {"content": "ok"}}]})
+
+    text = await llm.complete(
+        TRAINING_ASSISTANT_COACH_ROUTE,
+        system="s",
+        user="u",
+        http_client=httpx.AsyncClient(transport=httpx.MockTransport(handler)),
+    )
+
+    assert text == "ok"
+    assert seen[0].headers["authorization"] == "Bearer dotenv-value"
