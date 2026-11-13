@@ -1,5 +1,5 @@
-# ABOUTME: AI-driven weekly training plan generation using Claude.
-# ABOUTME: Gathers athlete context, sends to Claude for reasoning, parses structured plan output.
+# ABOUTME: AI-driven weekly training plan generation through the route registry.
+# ABOUTME: Gathers athlete context, calls the route's provider, parses structured plan output.
 
 from __future__ import annotations
 
@@ -9,7 +9,6 @@ import re
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
-import anthropic
 from sqlalchemy import and_, select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -25,7 +24,8 @@ from src.db.models import (
     Race,
     RecommendationChange,
 )
-from src.model_routes import default_coach_model
+from src import llm
+from src.model_routes import TRAINING_ASSISTANT_COACH_ROUTE
 from src.services.analytics import (
     _classify_discipline,
     weekly_volume_by_discipline,
@@ -451,7 +451,7 @@ async def generate_intelligent_plan(
     *,
     ctx: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Call Claude to generate a thoughtful weekly training plan.
+    """Call the route's provider to generate a thoughtful weekly training plan.
 
     Returns the parsed plan dict with 'reasoning' and 'workouts'.
     """
@@ -460,17 +460,15 @@ async def generate_intelligent_plan(
 
     system_prompt, user_prompt = build_planning_prompt(ctx)
 
-    client = anthropic.AsyncAnthropic(api_key=settings.anthropic_api_key)
-    model = getattr(settings, "coach_model", None) or default_coach_model()
-
-    response = await client.messages.create(
-        model=model,
-        max_tokens=4096,
+    # The route registry owns provider + model. Hardcoding a client here is what
+    # 404'd the weekly job on 2026-11-09 (Anthropic client, z.ai model name).
+    raw_text = await llm.complete(
+        TRAINING_ASSISTANT_COACH_ROUTE,
         system=system_prompt,
-        messages=[{"role": "user", "content": user_prompt}],
+        user=user_prompt,
+        max_tokens=4096,
     )
 
-    raw_text = response.content[0].text if response.content else ""
     plan = parse_plan_response(raw_text)
 
     if plan is None:

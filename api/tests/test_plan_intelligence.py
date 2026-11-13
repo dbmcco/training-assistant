@@ -224,3 +224,34 @@ async def test_create_plan_review_intents_creates_pending_recommendations_withou
     assert result["created_recommendation_ids"] == [str(created_ids[0])]
     assert result["created_workouts"] == 0
     assert result["synced_success"] == 0
+
+
+@pytest.mark.asyncio
+async def test_generate_intelligent_plan_calls_the_route_provider(monkeypatch):
+    """The weekly plan job must call whatever provider the route registry names.
+
+    Regression: 2026-11-09 the job built an Anthropic client and handed it the
+    registry's `glm-5.3`, so every run 404'd and no plan was written.
+    """
+    from src import llm
+    from src.services import plan_intelligence
+
+    calls = {}
+
+    async def fake_complete(route_id, *, system, user, max_tokens=None, **_):
+        calls["route_id"] = route_id
+        calls["system"] = system
+        calls["user"] = user
+        calls["max_tokens"] = max_tokens
+        return json.dumps({"reasoning": "because", "workouts": []})
+
+    monkeypatch.setattr(llm, "complete", fake_complete)
+    monkeypatch.setattr(
+        plan_intelligence, "build_planning_prompt", lambda ctx: ("system prompt", "user prompt")
+    )
+
+    plan = await plan_intelligence.generate_intelligent_plan(None, ctx={})
+
+    assert plan["reasoning"] == "because"
+    assert calls["route_id"] == "training_assistant.coach"
+    assert calls["max_tokens"] == 4096
