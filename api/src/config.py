@@ -15,6 +15,10 @@ class Settings(BaseSettings):
     db_pool_timeout_seconds: float = 10.0
     db_pool_recycle_seconds: int = 1800
     anthropic_api_key: str = ""
+    # The coach route's credential (lunaroute surface = the local model gateway).
+    # Declared so api/.env may carry it: Settings forbids unknown keys, and
+    # plan_generate resolves this name from the same file.
+    lunaroute_api_key: str = ""
     coach_model: str = Field(default_factory=default_coach_model)
     coach_prompt_history_messages: int = 8
     coach_memory_enabled: bool = True
