@@ -23,3 +23,20 @@ def test_settings_coach_model_override_still_wins():
 
     assert settings.coach_model == "custom-coach-model"
 
+
+
+def test_coach_route_rides_the_local_model_gateway_not_zai_direct():
+    # 2026-11-14: the Monday 04:00 weekly plan job died because this route named
+    # api.z.ai directly and that key was revoked on 10-28. The job now goes through
+    # the local model gateway's lunaroute passthrough, so a plan can be generated
+    # without any direct provider key and personal training data leaves the box
+    # only through our own gateway.
+    from src.llm import resolve_route
+
+    route = resolve_route(TRAINING_ASSISTANT_COACH_ROUTE)
+
+    assert route.surface_name == "lunaroute"
+    assert route.provider == "lunaroute"
+    assert route.model == "glm-5.3"
+    assert route.base_url == "http://127.0.0.1:8792/p/lunaroute/v1"
+    assert "api.z.ai" not in (route.base_url or "")
