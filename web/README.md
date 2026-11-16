@@ -7,7 +7,7 @@ calendar, races, profile, and chat.
 
 ```bash
 npm install
-npm run dev -- --host 0.0.0.0 --port 4100
+npm run dev -- --host 127.0.0.1 --port 4100
 ```
 
 The Vite dev server proxies `/api` requests to `http://127.0.0.1:8001`.

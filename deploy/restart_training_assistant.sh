@@ -37,19 +37,19 @@ kickstart_label() {
 
 start_api_fallback() {
   log "starting API fallback process"
-  quiet pkill -f '/training-assistant/api/.venv/bin/uvicorn src.main:app --host 0.0.0.0 --port 8001 --workers 2' || true
+  quiet pkill -f '/training-assistant/api/.venv/bin/uvicorn src.main:app --host 127.0.0.1 --port 8001 --workers 2' || true
   (
     cd "$ROOT_DIR/api"
-    nohup ./.venv/bin/uvicorn src.main:app --host 0.0.0.0 --port 8001 --workers 2 >/tmp/training-api.log 2>/tmp/training-api.err &
+    nohup ./.venv/bin/uvicorn src.main:app --host 127.0.0.1 --port 8001 --workers 2 >/tmp/training-api.log 2>/tmp/training-api.err &
   )
 }
 
 start_web_fallback() {
   log "starting web fallback process"
-  quiet pkill -f '/training-assistant/web/node_modules/.bin/vite --host 0.0.0.0 --port 4100 --strictPort' || true
+  quiet pkill -f '/training-assistant/web/node_modules/.bin/vite --host 127.0.0.1 --port 4100 --strictPort' || true
   (
     cd "$ROOT_DIR/web"
-    nohup ./node_modules/.bin/vite --host 0.0.0.0 --port 4100 --strictPort >/tmp/training-web.log 2>/tmp/training-web.err &
+    nohup ./node_modules/.bin/vite --host 127.0.0.1 --port 4100 --strictPort >/tmp/training-web.log 2>/tmp/training-web.err &
   )
 }
 
@@ -109,7 +109,7 @@ bootout_label() {
 
 stop_orphans() {
   quiet pkill -f '/training-assistant/api/.venv/bin/uvicorn src.main:app' || true
-  quiet pkill -f '/training-assistant/web/node_modules/.bin/vite --host 0.0.0.0 --port 4100 --strictPort' || true
+  quiet pkill -f '/training-assistant/web/node_modules/.bin/vite --host 127.0.0.1 --port 4100 --strictPort' || true
 }
 
 load_label() {
