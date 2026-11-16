@@ -8,7 +8,7 @@
     <array>
         <string>/bin/zsh</string>
         <string>-lc</string>
-        <string>cd "$HOME/projects/experiments/training-assistant/web" &amp;&amp; exec "$HOME/projects/experiments/training-assistant/web/node_modules/.bin/vite" --host 0.0.0.0 --port 4100 --strictPort</string>
+        <string>cd "$HOME/projects/experiments/training-assistant/web" &amp;&amp; exec "$HOME/projects/experiments/training-assistant/web/node_modules/.bin/vite" --host 127.0.0.1 --port 4100 --strictPort</string>
     </array>
     <key>RunAtLoad</key>
     <true/>

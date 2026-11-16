@@ -13,7 +13,7 @@ const allowedHosts = configuredAllowedHosts && configuredAllowedHosts.length > 0
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
-    host: '0.0.0.0',
+    host: '127.0.0.1',
     port: 4100,
     allowedHosts,
     proxy: {
@@ -21,7 +21,7 @@ export default defineConfig({
     },
   },
   preview: {
-    host: '0.0.0.0',
+    host: '127.0.0.1',
     port: 4100,
     allowedHosts,
     proxy: {

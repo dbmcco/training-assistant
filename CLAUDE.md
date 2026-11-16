@@ -53,10 +53,10 @@ api/src/
 cd api && uv run pytest -q
 
 # API dev server
-cd api && uv run uvicorn src.main:app --host 0.0.0.0 --port 8001 --reload
+cd api && uv run uvicorn src.main:app --host 127.0.0.1 --port 8001 --reload
 
 # Web dev server
-cd web && npm run dev -- --host 0.0.0.0 --port 4100
+cd web && npm run dev -- --host 127.0.0.1 --port 4100
 
 # Web production build
 cd web && npm run build

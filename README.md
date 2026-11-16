@@ -161,7 +161,7 @@ cd api
 cp .env.example .env
 uv sync --group dev
 uv run alembic upgrade head
-uv run uvicorn src.main:app --host 0.0.0.0 --port 8001 --reload
+uv run uvicorn src.main:app --host 127.0.0.1 --port 8001 --reload
 ```
 
 2. Web setup (new terminal):
@@ -169,7 +169,7 @@ uv run uvicorn src.main:app --host 0.0.0.0 --port 8001 --reload
 ```bash
 cd web
 npm install
-npm run dev -- --host 0.0.0.0 --port 4100
+npm run dev -- --host 127.0.0.1 --port 4100
 ```
 
 3. Open `http://127.0.0.1:4100`
