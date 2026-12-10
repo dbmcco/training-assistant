@@ -1,8 +1,9 @@
 from datetime import date, timedelta
 from time import perf_counter
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from sqlalchemy import select
 
 from src.config import settings
@@ -19,6 +20,35 @@ from src.routers.chat import router as chat_router
 from src.routers.recommendations import router as recommendations_router
 
 app = FastAPI(title="Training Assistant API", version="0.1.0")
+
+# --- tailnet identity gate -------------------------------------------------
+# The API listens on loopback; `tailscale serve` publishes it to the tailnet as
+# an HTTPS proxy, which injects `Tailscale-User-Login` on the way in and strips
+# any the client supplied. Requiring that header here means a tailnet member who
+# is not Braydon gets a 401 rather than his athlete health data, and it holds
+# even if someone later publishes this port some other way (Infra's 11-16
+# listener census). Loopback callers are trusted: the Garmin sync, the plan
+# generator and the local health probes, none of which can be reached off-box.
+_LOOPBACK_HOSTS = frozenset({"127.0.0.1", "::1", "localhost"})
+_IDENTITY_HEADER = "tailscale-user-login"
+
+
+@app.middleware("http")
+async def require_tailnet_identity(request: Request, call_next):
+    client_host = request.client.host if request.client else None
+    if client_host in _LOOPBACK_HOSTS:
+        return await call_next(request)
+    login = (request.headers.get(_IDENTITY_HEADER) or "").strip()
+    if login and login in settings.tailnet_allowed_logins:
+        return await call_next(request)
+    return JSONResponse(
+        status_code=401,
+        content={
+            "detail": "this API is private: reach it through the tailnet route, "
+            "or allow this login in TRAINING_ALLOWED_LOGINS"
+        },
+    )
+
 
 app.add_middleware(
     CORSMiddleware,

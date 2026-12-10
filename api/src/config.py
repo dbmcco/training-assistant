@@ -26,6 +26,13 @@ class Settings(BaseSettings):
     coach_memory_backfill_limit_messages: int = 2000
     coach_memory_embedding_dim: int = 256
     cors_origins: list[str] = ["http://localhost:5173"]
+    # Tailnet identity gate (Apps 2026-12-10): the API binds to loopback and the
+    # tailnet route is a `tailscale serve` proxy, which injects
+    # Tailscale-User-Login and strips any the client sent. A request that arrives
+    # from a non-loopback client without an allowed login is refused; loopback
+    # (the sync jobs, the plan generator, health probes on this box) is trusted
+    # because nothing off-box can reach it there.
+    tailnet_allowed_logins: list[str] = ["b@mcco.us"]
     garmin_integration_enabled: bool = True
     garmin_tokenstore_path: str = "~/.config/training-assistant/garmin-tokenstore"
     garmin_sync_lock_path: str = "/tmp/training-assistant-garmin-sync.lock"
