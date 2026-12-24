@@ -93,7 +93,7 @@ async def warm_startup_queries() -> None:
                 .order_by(PlannedWorkout.date.asc())
                 .limit(3)
             )
-    except Exception as exc:  # pragma: no cover - defensive warmup fallback
+    except Exception as exc:  # the warmup is best-effort; the failure is recorded and surfaced by /health/ready
         warmup_error = f"{type(exc).__name__}: {exc}"
 
     app.state.startup_warmup = {

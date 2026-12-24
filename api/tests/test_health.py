@@ -51,3 +51,57 @@ async def test_health_ready_degraded_when_db_unavailable(monkeypatch):
 
     assert resp.status_code == 503
     assert resp.json()["detail"]["status"] == "degraded"
+
+
+@pytest.mark.asyncio
+async def test_warm_startup_records_a_failed_warmup_instead_of_raising(monkeypatch):
+    # The one broad handler in core (warm_startup_queries) exists so a cold or slow DB
+    # cannot stop the app from booting. Its contract: the failure is recorded and
+    # surfaced by /health/ready - never swallowed, never raised. The wg task
+    # drift-harden-run-specdrift-coredrift asked whether this guard hides anything;
+    # this test is the answer, pinned (2026-12-24).
+
+    class _ColdPool:
+        def __init__(self, *_args, **_kwargs):
+            pass
+
+        async def __aenter__(self):
+            raise RuntimeError("pool is cold")
+
+        async def __aexit__(self, *_exc):
+            return False
+
+    monkeypatch.setattr(main_mod, "async_session", _ColdPool)
+
+    await main_mod.warm_startup_queries()  # must not raise
+
+    warm = main_mod.app.state.startup_warmup
+    assert warm["ok"] is False
+    assert warm["error"] == "RuntimeError: pool is cold"
+    assert isinstance(warm["duration_ms"], (int, float))
+
+
+@pytest.mark.asyncio
+async def test_warm_startup_records_ok_when_the_queries_run(monkeypatch):
+    class _Db:
+        async def execute(self, _stmt):
+            return None
+
+    class _Session:
+        def __init__(self, *_args, **_kwargs):
+            pass
+
+        async def __aenter__(self):
+            return _Db()
+
+        async def __aexit__(self, *_exc):
+            return False
+
+    monkeypatch.setattr(main_mod, "async_session", _Session)
+
+    await main_mod.warm_startup_queries()
+
+    warm = main_mod.app.state.startup_warmup
+    assert warm["ok"] is True
+    assert warm["error"] is None
+    assert isinstance(warm["duration_ms"], (int, float))
