@@ -243,3 +243,34 @@ class TestBuildTrainingContext:
             result = await build_training_context(mock_db)
 
         assert isinstance(result, str)
+
+
+class TestSystemPromptWorkoutChanges:
+    """Every applied workout change goes through the one atomic tool; the agent is no
+    longer taught to create-then-apply the same change in two calls (wg
+    update-agent-prompt; reliability spec 2026-04-13, "single atomic tool")."""
+
+    @staticmethod
+    def _prompt() -> str:
+        from src.agent.personality import build_system_prompt
+
+        return build_system_prompt()
+
+    def test_a_workout_change_is_applied_with_the_single_atomic_tool(self):
+        prompt = self._prompt()
+        head = "**Making workout changes:**"
+        assert head in prompt
+        first_sentence = prompt.split(head, 1)[1].split(". ")[0]
+        assert "apply_workout_change" in first_sentence, first_sentence
+
+    def test_the_create_then_apply_pair_is_no_longer_taught_for_a_fresh_change(self):
+        prompt = self._prompt()
+        assert "then call `apply_plan_change_intent`" not in prompt
+        assert "without calling `apply_workout_change` or `apply_plan_change_intent`" not in prompt
+
+    def test_a_pending_card_can_still_be_approved_from_chat(self):
+        # the approval card the athlete sees in the app can be decided here in chat, by
+        # its own id - that is the one place the by-id tool is named
+        prompt = self._prompt()
+        assert prompt.count("apply_plan_change_intent") == 1
+        assert "get_pending_plan_change_intents" in prompt
