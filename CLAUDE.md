@@ -40,8 +40,10 @@ api/src/
 
 ### Coach Agent
 
-- Model: `claude-sonnet-4-6` (configurable via `COACH_MODEL` in .env)
-- Uses raw `anthropic.AsyncAnthropic` with tool-use loop + SSE streaming
+- Model: the `training_assistant.coach` route in the central model registry, by default (overridable via `COACH_MODEL` in .env)
+- Calls the model through the route layer (`llm.resolve_route` -> `complete`): the coach route rides the local
+  model gateway's lunaroute surface by default, never a provider directly; `anthropic.AsyncAnthropic`
+  is only the route's Anthropic backend. Tool-use loop + SSE streaming.
 - System prompt built dynamically with athlete context (phase, load, recovery, races)
 - 15+ DB-backed tools (query_activities, get_upcoming_workouts, create_plan_change_intent, build_assistant_plan, etc.)
 - Long-term memory via PG vector search on conversation extracts
@@ -78,7 +80,8 @@ internal worker and Alembic migrations:
 ## Key Config (.env)
 
 - `DATABASE_URL` — async PG connection string
-- `ANTHROPIC_API_KEY` — for coach agent
+- `LUNAROUTE_API_KEY` — the coach route's credential (the local model gateway)
+- `ANTHROPIC_API_KEY` — only for a route on the Anthropic backend
 - `COACH_MODEL` — Claude model ID
 - `PLAN_OWNERSHIP_MODE` — `garmin` (default) or `assistant`
 - `GARMIN_REFRESH_*` — refresh interval and backfill window
