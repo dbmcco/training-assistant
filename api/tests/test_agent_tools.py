@@ -608,3 +608,58 @@ async def test_apply_workout_change_maps_skipped_sync_to_saved_local(monkeypatch
     assert parsed["status"] == "saved_local"
     assert parsed["garmin_sync"]["status"] == "skipped"
     assert parsed["pipeline"] == "recommendation_approval"
+
+
+@pytest.mark.asyncio
+async def test_apply_workout_change_is_atomic_a_failed_apply_rolls_back_and_commits_nothing(
+    monkeypatch,
+):
+    # The 2026-04-13 reliability spec asks for "a single atomic tool for workout changes":
+    # one commit when everything succeeds, a rollback and no commit when anything fails, so a
+    # half-applied change can never survive. The tests above prove the flow; this one pins the
+    # atomic part (wg implement-merged-atomic, closed 2026-12-24).
+    rec = RecommendationChange(
+        id=uuid4(),
+        status="pending",
+        workout_date=date(2026, 5, 6),
+        recommendation_text="Directly approved change: Recovery swim.",
+        proposed_workout={
+            "workout_date": "2026-05-06",
+            "discipline": "swim",
+            "workout_type": "recovery_swim",
+            "target_duration": 40,
+        },
+        garmin_sync_status="pending",
+    )
+
+    async def fake_create_intent(db, *, recommendation_text, proposed_workout, source):
+        return rec
+
+    async def fake_decide(db, *, recommendation, decision, note, requested_changes=None):
+        raise RuntimeError("apply step died")
+
+    fake_db = AsyncMock()
+    fake_db.commit = AsyncMock()
+    fake_db.refresh = AsyncMock()
+    fake_db.rollback = AsyncMock()
+
+    monkeypatch.setattr("src.agent.tools.create_coach_recommendation_intent", fake_create_intent)
+    monkeypatch.setattr("src.agent.tools.decide_recommendation", fake_decide)
+
+    result = await execute_tool(
+        "apply_workout_change",
+        {
+            "workout_date": "2026-05-06",
+            "discipline": "swim",
+            "workout_type": "recovery_swim",
+            "target_duration": 40,
+            "reason": "Athlete explicitly approved this change.",
+        },
+        fake_db,
+    )
+
+    parsed = json.loads(result)
+    assert parsed["status"] == "failed"
+    assert "apply step died" in parsed["error"]
+    fake_db.rollback.assert_awaited_once()
+    fake_db.commit.assert_not_awaited()
