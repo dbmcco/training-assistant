@@ -12,11 +12,11 @@ from collections.abc import Iterator
 
 import pytest
 
-from src import llm
-
 
 @pytest.fixture(autouse=True)
 def _cold_llm_route_cache() -> Iterator[None]:
+    from src import llm
+
     llm.reset_route_cache()
     try:
         yield
