@@ -56,3 +56,12 @@ def test_settings_accept_the_gateway_credential_the_coach_route_names(monkeypatc
     settings = Settings(_env_file=None)
 
     assert getattr(settings, credential_name.lower(), None) == "test-only-value"
+
+
+def test_the_route_cache_is_cold_at_every_test_start():
+    """A test that loads another registry (test_llm_route_provider.py points the registry at a
+    tmp path and resets the cache) must not leave it warm for the next test: the full suite
+    failed two of these tests on the registry the earlier file loaded. Every test starts cold."""
+    from src import llm
+
+    assert llm._load_registry.cache_info().currsize == 0
