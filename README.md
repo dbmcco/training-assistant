@@ -1,5 +1,9 @@
 # Training Assistant
 
+## North Star
+
+Every training day starts with one place that answers four questions - how recovered am I, what should I actually do today, is my calendar in sync with Garmin, and are my race goals and weekly load moving the right way - with guidance that adapts to a real week, not an idealized plan. The athlete's data stays his: it leaves this box only through his own model gateway, the service binds to loopback, and anyone but him on the tailnet is refused.
+
 ## Why I Built This
 
 I built Training Assistant while training for a Half Ironman in June.
