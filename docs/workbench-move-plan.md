@@ -33,12 +33,14 @@ keep being written exactly where they are written today.
 
 ## Order of operations
 
-1. His go on this plan (the card for it is on his list).
+1. His word this morning is the go: the front ends move (28 Dec, 09:52 ET) - this plan shapes
+   the route, it does not re-ask the direction.
 2. Read the Workbench language, then write the smallest daily-report card - training assistant
    first (it has no takedown waiting behind it, so it proves the shape), vibez second.
 3. Bench-check the card; he sees the daily report on the desk.
-4. Then each old surface closes: the vibez website via its retirement plan; this repo's web/
-   dashboard on his word (kept local, or retired the same way).
+4. Then each old surface closes: the vibez website via its retirement plan (its own card); this
+   repo's web/ dashboard comes back to him once the Workbench report is live - kept local, or
+   retired the same way. That question is not asked today.
 
 ## The handoff between the lanes
 
